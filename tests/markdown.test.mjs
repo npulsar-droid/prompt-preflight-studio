@@ -61,6 +61,29 @@ test("renderMarkdown handles malformed URLs and encodes HTML attribute character
   );
 });
 
+test("renderMarkdown preserves formatting markers in destinations and renders formatting in labels", () => {
+  const html = renderMarkdown("- [**bold** and `code`](https://example.com/**path**?q=`value`)");
+  assert.equal(
+    html,
+    '<ul><li><a href="https://example.com/**path**?q=`value`" target="_blank" rel="noopener noreferrer"><strong>bold</strong> and <code>code</code></a></li></ul>'
+  );
+});
+
+test("renderMarkdown formats rejected link labels while still escaping their HTML", () => {
+  assert.equal(
+    renderMarkdown("[**<b>注意</b>** and `<mark>code</mark>`](javascript:0)"),
+    "<p><strong>&lt;b&gt;注意&lt;/b&gt;</strong> and <code>&lt;mark&gt;code&lt;/mark&gt;</code></p>"
+  );
+});
+
+test("renderMarkdown preserves literal link markers in text, code blocks, and destinations", () => {
+  const html = renderMarkdown("@@LINK_URL_0@@ [link](https://example.com/@@CODEBLOCK_0@@)\n\n```\n@@LINK_URL_0@@\n```");
+  assert.equal(
+    html,
+    '<p>@@LINK_URL_0@@ <a href="https://example.com/@@CODEBLOCK_0@@" target="_blank" rel="noopener noreferrer">link</a></p>\n<pre><code class="lang-">@@LINK_URL_0@@\n</code></pre>'
+  );
+});
+
 test("sanitizeLinkUrl trims valid URLs and rejects invalid inputs", () => {
   assert.equal(sanitizeLinkUrl("  https://example.com/path  "), "https://example.com/path");
   assert.equal(sanitizeLinkUrl("HTTPS://example.com"), "HTTPS://example.com");

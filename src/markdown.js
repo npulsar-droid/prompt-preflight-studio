@@ -53,6 +53,18 @@ export function renderMarkdown(source) {
     return `@@CODEBLOCK_${idx}@@`;
   });
 
+  // Hold URL attributes apart from text until inline formatting is complete.
+  const linkUrls = [];
+  let linkToken = "@@LINK_URL_";
+  while (source.includes(linkToken)) linkToken += "_";
+  html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, url) => {
+    const safeUrl = sanitizeLinkUrl(url);
+    if (!safeUrl) return escapeHtml(label);
+
+    const idx = linkUrls.push(escapeHtml(safeUrl)) - 1;
+    return `<a href="${linkToken}${idx}@@" target="_blank" rel="noopener noreferrer">${label}</a>`;
+  });
+
   // Headings
   html = html.replace(/^### (.+)$/gm, "<h3>$1</h3>");
   html = html.replace(/^## (.+)$/gm, "<h2>$1</h2>");
@@ -61,15 +73,6 @@ export function renderMarkdown(source) {
   // Bold & inline code
   html = html.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
   html = html.replace(/`([^`]+)`/g, "<code>$1</code>");
-
-  // Links with strict URL scheme allowlist validation
-  html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, url) => {
-    const safeUrl = sanitizeLinkUrl(url);
-    if (!safeUrl) {
-      return escapeHtml(label);
-    }
-    return `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
-  });
 
   // Bullet lists
   html = html.replace(/^(?:- (.+)(?:\n|$))+/gm, (block) => {
@@ -96,6 +99,9 @@ export function renderMarkdown(source) {
 
   // Restore code blocks
   html = html.replace(/@@CODEBLOCK_(\d+)@@/g, (_, idx) => codeBlocks[Number(idx)]);
+
+  // Restore destinations after formatting and code block expansion.
+  html = html.replace(new RegExp(`${linkToken}(\\d+)@@`, "g"), (_, idx) => linkUrls[Number(idx)]);
 
   return html;
 }
