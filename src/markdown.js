@@ -1,3 +1,44 @@
+const ALLOWED_LINK_SCHEMES = new Set(["https:", "http:", "mailto:"]);
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (ch) => {
+    switch (ch) {
+      case "&":
+        return "&amp;";
+      case "<":
+        return "&lt;";
+      case ">":
+        return "&gt;";
+      case '"':
+        return "&quot;";
+      case "'":
+        return "&#39;";
+      default:
+        return ch;
+    }
+  });
+}
+
+/**
+ * Validate a candidate Markdown link URL against the explicit scheme allowlist.
+ * Returns the cleaned URL string when allowed, or null otherwise.
+ */
+export function sanitizeLinkUrl(rawUrl) {
+  if (typeof rawUrl !== "string") return null;
+  const cleaned = rawUrl.replace(/[\u0000-\u001F\u007F]/g, "").trim();
+  if (!cleaned) return null;
+
+  try {
+    const parsed = new URL(cleaned);
+    if (!ALLOWED_LINK_SCHEMES.has(parsed.protocol)) {
+      return null;
+    }
+    return cleaned;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Lightweight Markdown-to-HTML renderer (v0.1 MVP).
  * Intentionally minimal regex implementation to keep zero external dependencies.
@@ -21,8 +62,14 @@ export function renderMarkdown(source) {
   html = html.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
   html = html.replace(/`([^`]+)`/g, "<code>$1</code>");
 
-  // Links (no scheme validation or rel="noopener noreferrer" in v0.1 MVP)
-  html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
+  // Links with strict URL scheme allowlist validation
+  html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, url) => {
+    const safeUrl = sanitizeLinkUrl(url);
+    if (!safeUrl) {
+      return escapeHtml(label);
+    }
+    return `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+  });
 
   // Bullet lists
   html = html.replace(/^(?:- (.+)(?:\n|$))+/gm, (block) => {
