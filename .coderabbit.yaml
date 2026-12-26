@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: "ja"
+early_access: false
+
+reviews:
+  profile: "assertive"
+  request_changes_workflow: false
+  high_level_summary: true
+  review_status: true
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - "main"
+
+  path_instructions:
+    - path: "src/**"
+      instructions: |
+        以下の3点を重点的に厳しくレビューしてください。
+        1. セキュリティ: innerHTML への代入や URL 処理における XSS（HTMLエスケープ漏れ、javascript: スキーム、rel="noopener noreferrer" 漏れ）、localStorage の JSON.parse バリデーション漏れ。
+        2. アクセシビリティ: ボタンや入力欄のラベル（aria-label / label）、キーボード操作可能性、フォーカス可視化、コントラスト比、ライブリージョン（aria-live）。
+        3. パフォーマンス / レイテンシ: input イベントでの不要な同期再描画、全件 innerHTML 再構築、デバウンス欠如など。
+    - path: "tests/**"
+      instructions: |
+        エッジケース（空文字、XSSペイロード文字列、複数行コードフェンス、長いテキスト、壊れたデータ）の網羅性を確認してください。

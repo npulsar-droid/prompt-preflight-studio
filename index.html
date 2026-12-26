@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prompt Preflight Studio</title>
+  <link rel="stylesheet" href="./src/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo-dot"></span>
+      <span class="brand-name">Prompt Preflight Studio</span>
+      <span class="badge">v0.1 MVP</span>
+    </div>
+    <div class="stats" id="statsBar">
+      <span id="charCount">0 chars</span>
+      <span class="divider">·</span>
+      <span id="tokenCount">~0 tokens</span>
+      <span class="divider">·</span>
+      <span id="issueCount">0 warnings</span>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="sidebar">
+      <div class="panel-head">
+        <h2>Presets</h2>
+        <button id="savePresetBtn" class="icon-btn" title="現在の内容を保存">＋</button>
+      </div>
+      <input
+        id="presetFilter"
+        type="text"
+        class="filter-input"
+        placeholder="Filter presets..."
+      />
+      <div id="presetList" class="preset-list"></div>
+    </aside>
+
+    <section class="editor-pane">
+      <div class="panel-head">
+        <h2>Markdown / Prompt Editor</h2>
+        <div class="toolbar">
+          <button id="insertHeadingBtn" class="icon-btn" title="見出しを挿入">H</button>
+          <button id="insertCodeBtn" class="icon-btn" title="コードブロックを挿入">&lt;/&gt;</button>
+          <button id="copyBtn" class="icon-btn" title="コピー">⧉</button>
+          <button id="clearBtn" class="icon-btn danger" title="クリア">✕</button>
+        </div>
+      </div>
+      <textarea
+        id="editor"
+        class="editor"
+        spellcheck="false"
+        placeholder="Markdown やプロンプトを入力してください..."
+      ></textarea>
+    </section>
+
+    <section class="preview-pane">
+      <div class="tabs">
+        <button id="tabPreview" class="tab active">Preview</button>
+        <button id="tabLint" class="tab">Preflight Lint</button>
+      </div>
+      <div id="preview" class="preview-body"></div>
+      <div id="lintPanel" class="lint-body hidden"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
