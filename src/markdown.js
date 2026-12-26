@@ -2,15 +2,26 @@
  * Lightweight Markdown-to-HTML renderer (v0.1 MVP).
  * Intentionally minimal regex implementation to keep zero external dependencies.
  */
+function escapeHtml(str) {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 export function renderMarkdown(source) {
   if (!source) return "";
 
   const codeBlocks = [];
   let html = source.replace(/```([\w-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
     const idx = codeBlocks.length;
-    codeBlocks.push(`<pre><code class="lang-${lang}">${code}</code></pre>`);
+    codeBlocks.push(`<pre><code class="lang-${lang}">${escapeHtml(code)}</code></pre>`);
     return `@@CODEBLOCK_${idx}@@`;
   });
+
+  html = escapeHtml(html);
 
   // Headings
   html = html.replace(/^### (.+)$/gm, "<h3>$1</h3>");
