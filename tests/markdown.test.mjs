@@ -84,6 +84,57 @@ test("renderMarkdown preserves literal link markers in text, code blocks, and de
   );
 });
 
+test("renderMarkdown escapes raw HTML in allowed link labels while preserving inline formatting", () => {
+  const xssLabelHtml = renderMarkdown("[<img src=x onerror=alert(1)>](https://example.com)");
+  assert.equal(
+    xssLabelHtml,
+    '<p><a href="https://example.com" target="_blank" rel="noopener noreferrer">&lt;img src=x onerror=alert(1)&gt;</a></p>'
+  );
+
+  const formattedHtml = renderMarkdown(
+    "[**<b>bold</b>** and `<mark>code</mark>`](https://example.com)"
+  );
+  assert.equal(
+    formattedHtml,
+    '<p><a href="https://example.com" target="_blank" rel="noopener noreferrer"><strong>&lt;b&gt;bold&lt;/b&gt;</strong> and <code>&lt;mark&gt;code&lt;/mark&gt;</code></a></p>'
+  );
+});
+
+test("renderMarkdown escapes raw HTML in paragraphs, headings, lists, and code blocks", () => {
+  const md = [
+    "# Heading <script>alert(1)</script>",
+    "",
+    "Text with <img src=x onerror=alert(1)> and **bold**.",
+    "",
+    "- Item <svg onload=alert(1)>",
+    "",
+    "```html",
+    "<img src=x onerror=alert(1)>",
+    "```",
+  ].join("\n");
+
+  const html = renderMarkdown(md);
+  assert.equal(
+    html,
+    [
+      "<h1>Heading &lt;script&gt;alert(1)&lt;/script&gt;</h1>",
+      "<p>Text with &lt;img src=x onerror=alert(1)&gt; and <strong>bold</strong>.</p>",
+      "<ul><li>Item &lt;svg onload=alert(1)&gt;</li></ul>",
+      '<pre><code class="lang-html">&lt;img src=x onerror=alert(1)&gt;\n</code></pre>',
+    ].join("\n")
+  );
+});
+
+test("renderMarkdown prevents code block tokens from expanding inside rejected link labels", () => {
+  const html = renderMarkdown(
+    "[@@CODEBLOCK_0@@](javascript:0)\n\n```\n<b>code</b>\n```"
+  );
+  assert.equal(
+    html,
+    '<p>@@CODEBLOCK_0@@</p>\n<pre><code class="lang-">&lt;b&gt;code&lt;/b&gt;\n</code></pre>'
+  );
+});
+
 test("sanitizeLinkUrl trims valid URLs and rejects invalid inputs", () => {
   assert.equal(sanitizeLinkUrl("  https://example.com/path  "), "https://example.com/path");
   assert.equal(sanitizeLinkUrl("HTTPS://example.com"), "HTTPS://example.com");
